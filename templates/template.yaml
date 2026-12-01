@@ -178,7 +178,7 @@ objects:
                 topologyKey: kubernetes.io/hostname
         containers:
           - name: synthetics-agent
-            image: quay.io/redhat-services-prod/openshift/rhobs-synthetics-agent:${IMAGE_TAG}
+            image: quay.io/redhat-services-prod/openshift/rhobs-synthetics-agent:${IMAGE_TAG}${RUNTIME_IMAGE_TAG_SUFFIX}
             imagePullPolicy: IfNotPresent
             command:
               - ./rhobs-synthetics-agent
@@ -359,6 +359,11 @@ parameters:
   description: Container image tag
   value: latest
   required: true
+- name: RUNTIME_IMAGE_TAG_SUFFIX
+  displayName: Runtime Image Tag Suffix
+  description: Optional suffix appended to the agent container image tag
+  value: ""
+  required: false
 - name: REPLICA_COUNT
   displayName: Replica Count
   description: Number of replicas to deploy
