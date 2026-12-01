@@ -8,7 +8,8 @@ import (
 )
 
 type templateFile struct {
-	Objects []map[string]interface{} `json:"objects"`
+	Objects    []map[string]interface{} `json:"objects"`
+	Parameters []map[string]interface{} `json:"parameters"`
 }
 
 func loadTemplate(t *testing.T) templateFile {
@@ -237,6 +238,51 @@ func TestReplicaCountDefault(t *testing.T) {
 		if replicas != "${REPLICA_COUNT}" && replicas != "${{REPLICA_COUNT}}" {
 			t.Errorf("Deployment replicas = %v, want template parameter REPLICA_COUNT", replicas)
 		}
+	}
+}
+
+// The agent image tag may be suffixed through an optional parameter. The
+// default has to stay empty so that rendering without it is unchanged.
+func TestRuntimeImageTagSuffixParameter(t *testing.T) {
+	tmpl := loadTemplate(t)
+
+	var param map[string]interface{}
+	for _, p := range tmpl.Parameters {
+		if name, _ := p["name"].(string); name == "RUNTIME_IMAGE_TAG_SUFFIX" {
+			param = p
+			break
+		}
+	}
+	if param == nil {
+		t.Fatal("RUNTIME_IMAGE_TAG_SUFFIX parameter should be present in template")
+	}
+	if value, ok := param["value"].(string); !ok || value != "" {
+		t.Errorf("RUNTIME_IMAGE_TAG_SUFFIX value = %v, want an empty default", param["value"])
+	}
+	if required, ok := param["required"].(bool); ok && required {
+		t.Error("RUNTIME_IMAGE_TAG_SUFFIX should be optional")
+	}
+
+	const wantImage = "quay.io/redhat-services-prod/openshift/rhobs-synthetics-agent:${IMAGE_TAG}${RUNTIME_IMAGE_TAG_SUFFIX}"
+	found := false
+	for _, deploy := range objectsByKind(tmpl, "Deployment") {
+		spec, _ := deploy["spec"].(map[string]interface{})
+		podTemplate, _ := spec["template"].(map[string]interface{})
+		podSpec, _ := podTemplate["spec"].(map[string]interface{})
+		containers, _ := podSpec["containers"].([]interface{})
+		for _, c := range containers {
+			container, _ := c.(map[string]interface{})
+			if name, _ := container["name"].(string); name != "synthetics-agent" {
+				continue
+			}
+			found = true
+			if image, _ := container["image"].(string); image != wantImage {
+				t.Errorf("synthetics-agent image = %q, want %q", image, wantImage)
+			}
+		}
+	}
+	if !found {
+		t.Error("Deployment should have a synthetics-agent container")
 	}
 }
 
