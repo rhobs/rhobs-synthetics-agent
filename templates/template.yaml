@@ -178,7 +178,7 @@ objects:
                 topologyKey: kubernetes.io/hostname
         containers:
           - name: synthetics-agent
-            image: quay.io/redhat-services-prod/openshift/rhobs-synthetics-agent:${IMAGE_TAG}
+            image: ${REGISTRY_IMG}:${IMAGE_TAG}
             imagePullPolicy: IfNotPresent
             command:
               - ./rhobs-synthetics-agent
@@ -353,6 +353,11 @@ parameters:
   displayName: Namespace
   description: The OpenShift Namespace where the agent will be deployed.
   value: rhobs
+  required: true
+- name: REGISTRY_IMG
+  displayName: Image Repository
+  description: Container image repository
+  value: quay.io/redhat-services-prod/openshift/rhobs-synthetics-agent
   required: true
 - name: IMAGE_TAG
   displayName: Image Tag
