@@ -32,6 +32,10 @@ objects:
     - apiGroups: ["monitoring.rhobs"]
       resources: ["prometheuses", "servicemonitors"]
       verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+    # COO 1.5.7+ requires crossnamespace even when probeNamespaceSelector selects only the agent's namespace.
+    - apiGroups: ["authorization.observability.openshift.io"]
+      resources: ["prometheuses", "prometheuses/crossnamespace"]
+      verbs: ["create", "delete"]
     # Access to Probe CRDs (monitoring.coreos.com/v1) - alternative API group
     - apiGroups: ["monitoring.coreos.com"]
       resources: ["probes"]
